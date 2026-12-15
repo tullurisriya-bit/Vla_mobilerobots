@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
 """
-mppi_safety_node_v5_mpc.py
+mppi_safety_node_v4_mpc.py
 ----------------------------
-V5: OmniVLA + gradient-based MPC safety layer + ArUco goal stopping
+V4: OmniVLA + gradient-based MPC safety layer + ArUco goal stopping
 
-This is the THIRD variant for comparison against the two MPPI variants
-(V3 = pure MPPI, V4 = MPPI+CBF). NO CBF here -- per discussion, CBF and
-MPPI/MPC were fighting each other in V4, so this variant is MPC alone,
-directly comparable to V3 (also no CBF).
+This is the gradient-based MPC variant, compared against the two MPPI
+variants (V2 = basic MPPI, V3 = tuned MPPI).
 
-CHANGES FROM V3 (mppi_safety_node_v3.py / "pure MPPI, no CBF"):
+CHANGES FROM V3 (tuned MPPI):
   1. Core optimizer swapped: MPPI (random sampling + soft-argmin reweight)
      -> gradient-based MPC (iterative Adam gradient descent on a SINGLE
      trajectory, warm-started each control cycle from the previous
@@ -22,7 +20,7 @@ CHANGES FROM V3 (mppi_safety_node_v3.py / "pure MPPI, no CBF"):
   3. Everything else -- TF2 transform (base_link/velodyne -> odom_lidar),
      real odometry via kiss-icp, ArUco goal detection + stopping, OmniVLA
      timeout handling, /whill/controller/joy and /mppi/action_seq
-     publishers -- is IDENTICAL to V3. No CBF anywhere in this file.
+     publishers -- is IDENTICAL to V3.
 
 HONEST TRADEOFF vs MPPI (worth knowing when comparing results):
   MPPI explores many random candidate trajectories in parallel, so it is
@@ -43,7 +41,7 @@ HONEST TRADEOFF vs MPPI (worth knowing when comparing results):
 
 Run:
   Terminal 1: pixi run bash -c "source install/setup.bash && ros2 launch kiss_icp odometry.launch.py topic:=/velodyne_points visualize:=false"
-  Terminal 2: pixi run python mppi_safety_node_v5_mpc.py
+  Terminal 2: pixi run python MPC.py
   Terminal 3: pixi run python mppi_viz_node.py
 """
 
@@ -186,7 +184,7 @@ class MPCSafetyNode(Node):
         ], dtype=np.float32)
         self.dist_coeffs = DIST_COEFFS
 
-        # V5 CHANGE: GradientMPC instead of MPPI. Same u_min/u_max bounds,
+        # V4 CHANGE: GradientMPC instead of MPPI. Same u_min/u_max bounds,
         # same dynamics, same (unchanged) cost function.
         self.controller = GradientMPC(
             horizon      = HORIZON,
@@ -209,7 +207,7 @@ class MPCSafetyNode(Node):
         self.action_pub = self.create_publisher(Joy, '/mppi/action_seq',      10)
 
         self.create_timer(DT, self._control_loop)
-        self.get_logger().info('MPC Safety Node (V5) ready — waiting for OmniVLA...')
+        self.get_logger().info('MPC Safety Node (V4) ready — waiting for OmniVLA...')
 
     def _odom_callback(self, msg: Odometry):
         x = msg.pose.pose.position.x
@@ -346,8 +344,8 @@ class MPCSafetyNode(Node):
         v     = float(best_action[0].clamp(-V_MAX, V_MAX))
         omega = float(best_action[1].clamp(-W_MAX, W_MAX))
 
-        # NO CBF filter in this variant -- MPC's own cost function is the
-        # only obstacle-avoidance mechanism, matching V3's "pure" setup.
+        # MPC's own cost function is the only obstacle-avoidance mechanism,
+        # same as in the MPPI variants.
         cmd.axes = [
             float(np.clip(omega * AXES_SCALE, -1.0, 1.0)),
             float(np.clip(v     * AXES_SCALE, -1.0, 1.0))

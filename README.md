@@ -134,11 +134,16 @@ pixi run python src/MPPI2.py          # V3
 pixi run python src/MPC.py            # V4
 ```
 
+**Dependencies used by the safety nodes (not part of this repo):**
+* `pi_mpc` (MPPI library) from https://github.com/kohonda/mppi_playground
+* [KISS-ICP](https://github.com/PRBonn/kiss-icp) for LiDAR odometry
+
 **Model checkpoints are not in this repository** (too large for GitHub). Download them from the official OmniVLA instructions and place them in `src/OmniVLA/` (`omnivla-original/`, `omnivla-original-balance/`, `omnivla-finetuned-cast/`).
 
 ## Credits
 
 * **OmniVLA** by the OmniVLA authors: https://github.com/NHirose/OmniVLA
+* **MPPI library** `pi_mpc` from [kohonda/mppi_playground](https://github.com/kohonda/mppi_playground)
 * **KISS-ICP** (LiDAR odometry), **WHILL ROS2 driver** (`ros2_whill`)
 * Safety layer, experiments and write-up by **Sai Sriya Tulluri** (NYU Tandon) at the Suzuki Lab, Nagoya University, with thanks to Prof. Hiroyuki Okuda and TA Kada Aiki.
 
